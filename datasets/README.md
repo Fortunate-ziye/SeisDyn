@@ -1,25 +1,3 @@
-# Dataset Directory
+# Processed data
 
-
-```text
-datasets/
-  merge.h5
-  train.csv
-  val.csv
-  test.csv
-```
-
-The HDF5 file must contain a `waveforms` dataset with shape `[N, 3, 6000]`.
-The CSV files must contain at least:
-
-- `h5_index`
-- `p_arrival_sample`
-- `s_arrival_sample`
-- `coda_end_sample`
-
-Processed data used for the manuscript are available separately:
-
-<https://huggingface.co/datasets/ziye0013/Stead>
-
-For INSTANCE evaluation, place the corresponding processed INSTANCE HDF5 and
-test CSV locally and pass their paths to `val.py` with `--dataset instance`.
+Place processed data here or pass their paths on the command line. The HDF5 waveform array must have shape `[N, 3, 6000]` for STEAD or `[N, 3, 12000]` for INSTANCE. CSV files must include `h5_index`, `p_arrival_sample`, and `s_arrival_sample`; `coda_end_sample` is optional. Data are not included in this repository.

@@ -1,223 +1,164 @@
 # CDSM-Net
 
-CDSM-Net is a deep-learning framework for seismic event detection and P/S
-phase picking in continuous waveform data. The model combines convolutional
-feature extraction, continuous dynamic modeling, and bidirectional state-space
-sequence mixing for efficient waveform representation.
+CDSM-Net is a deep learning model for joint earthquake detection and P- and S-wave phase picking. It combines a bidirectional continuous dynamic modeling module with a bidirectional state-space module to represent local waveform variations and long-range temporal dependencies. Separate decoder branches produce detection, P-wave, and S-wave outputs.
 
+This repository provides a common interface for training, evaluation, and single-waveform visualization on the Stanford Earthquake Dataset (STEAD) and the Italian Seismic Dataset for Machine Learning (INSTANCE).
 
-
-## Repository Contents
+## Repository structure
 
 ```text
-CDSM-Net-code/
-  Model/
-    model.py                 # CDSM-Net architecture
-    best_model_loss.pt       # Example pretrained model checkpoint
-  processing_data/
-    processing_data_stead.py # STEAD preprocessing script
-  datasets/
-    README.md                # Expected local data layout
-  augmentation.py            # Online waveform augmentation
-  dataset.py                 # Processed HDF5/CSV dataset loader
-  engine.py                  # Training and validation loops
-  loss.py                    # Multi-task loss functions
-  plot.py                    # Diagnostic visualization utilities
-  train.py                   # Training entry point
-  val.py                     # Evaluation entry point
-  test.py                    # Single-trace inference and plotting
-  requirements.txt           # Python dependencies
-  LICENSE                    # GPL-3.0 license for the code
+CDSM-Net/
+├── Model/
+│   ├── model.py                       # Model architecture
+│   ├── stead_20260507_best_model_loss.pt  # STEAD checkpoint
+│   └── instance_best_model_loss.pt        # INSTANCE checkpoint
+├── configs/
+│   └── instance_training.json         # INSTANCE experiment settings
+├── datasets/
+│   └── README.md                      # Processed data format
+├── processing_data/
+│   ├── processing_data_stead.py       # STEAD preprocessing
+│   └── processing_data_instance.py    # INSTANCE preprocessing
+├── src/                               # Optional accelerated kernels
+├── augmentation.py                    # Waveform augmentation
+├── dataset.py                         # Dataset loader
+├── engine.py                          # Training and validation loops
+├── loss.py                            # Multitask loss
+├── plot.py                            # Visualization
+├── train.py                           # Training
+├── val.py                             # Evaluation
+├── test.py                            # Single-waveform visualization
+├── utils.py                           # Precision and reproducibility
+├── requirements.txt
+└── LICENSE
 ```
-
-Large waveform files are intentionally not stored in the GitHub repository.
-See the data section below.
-
-## License
-
-The source code is released under the GNU General Public License v3.0
-(GPL-3.0). See `LICENSE`.
-
-The processed waveform data should be cited separately and follows the license
-specified in the corresponding data repository. The original STEAD and INSTANCE
-datasets must also be cited when those data are used.
 
 ## Installation
 
-The code was developed with Python 3.10 and PyTorch. A CUDA-capable GPU is
-recommended for training.
+The reference environment uses Linux, Python 3.10, PyTorch 2.7.0, and CUDA 12.8. Training requires a compatible NVIDIA GPU. The `mamba-ssm` and `causal-conv1d` packages require compatible prebuilt wheels or a suitable CUDA toolkit and compiler.
 
 ```bash
-conda create -n cdsm python=3.10
+conda create -n cdsm python=3.10 -y
 conda activate cdsm
-
-# Install PyTorch following the command recommended for your CUDA version.
-# Example only:
-pip install torch==2.7.0
-
-pip install -r requirements.txt
+pip install torch==2.7.0+cu128 --index-url https://download.pytorch.org/whl/cu128
+pip install --no-build-isolation -r requirements.txt
 ```
-
-CDSM-Net uses `mamba-ssm`, which may require CUDA build tools. If direct
-installation fails, install `causal-conv1d` and `mamba-ssm` from their official
-repositories with `--no-build-isolation`.
-
-```bash
-pip install causal-conv1d --no-build-isolation
-pip install mamba-ssm --no-build-isolation
-```
-
-## Dependencies
-
-Core dependencies are listed in `requirements.txt`. Main packages include:
-
-- Python 3.10
-- PyTorch
-- NumPy, SciPy, pandas, h5py
-- scikit-learn
-- matplotlib, seaborn, Pillow
-- tqdm
-- wandb
-- ncps
-- mamba-ssm and causal-conv1d
-
-## Computing Requirements
-
-Inference can be run on CPU for small examples, but GPU execution is strongly
-recommended. Training the full model on the processed STEAD split requires a
-CUDA-capable GPU. The default batch size in `train.py` was selected for a
-high-memory GPU; reduce `--batch_size` if GPU memory is limited.
-
-Typical recommendations:
-
-- GPU: NVIDIA CUDA GPU with at least 12 GB memory for practical training.
-- RAM: 32 GB or more for large HDF5 files.
-- Storage: enough local disk space for processed waveform HDF5 files.
 
 ## Data
 
-The code expects processed waveform data in HDF5 format and metadata in CSV
-format:
+Both datasets use three-component waveforms sampled at 100 Hz.
 
-```text
-datasets/
-  merge.h5
-  train.csv
-  val.csv
-  test.csv
+| Dataset | Samples per waveform | Dataset option |
+| --- | ---: | --- |
+| STEAD | 6,000 | `--dataset stead` |
+| INSTANCE | 12,000 | `--dataset instance` |
+
+Processed data are available separately at [Hugging Face](https://huggingface.co/datasets/ziye0013/CDSM). Check the repository and the original datasets for applicable access and use terms. Waveform data are not included in this Git repository.
+
+The HDF5 file should contain a `waveforms` array with shape `[N, 3, 6000]` for STEAD or `[N, 3, 12000]` for INSTANCE. The split CSV files require the columns `h5_index`, `p_arrival_sample`, and `s_arrival_sample`; `coda_end_sample` is optional. Missing phase arrivals may be empty or NaN. Single-waveform visualization also requires `trace_name`.
+
+For STEAD, set the source and output paths at the top of `processing_data/processing_data_stead.py`, then run:
+
+```bash
+python processing_data/processing_data_stead.py
 ```
 
-The processed files used for the CDSM-Net experiments are provided separately
-on Hugging Face:
+For INSTANCE, place `Instance_events_counts.hdf5`, `Instance_noise.hdf5`, `metadata_Instance_events_v3.csv`, and `metadata_Instance_noise.csv` in one input directory. Then run:
 
-<https://huggingface.co/datasets/ziye0013/Stead>
+```bash
+python processing_data/processing_data_instance.py \
+  --input-dir /path/to/raw_instance \
+  --output-dir /path/to/processed_instance
+```
 
-The processed data are derived from the public STEAD and INSTANCE datasets.
-They are provided for reproducibility and do not replace the official raw data
-releases. Users should follow the licenses and citation requirements of the
-original datasets.
+The INSTANCE script selects 12,000-sample, 100 Hz records and splits them by source ID. It refuses to overwrite existing output files and requires substantial disk space.
 
-If the processed HDF5 files are not available locally, download them from the
-data repository and place them under `datasets/`, or edit the command-line
-paths to point to your local data location.
+## Model checkpoints
+
+| Path | Description |
+| --- | --- |
+| `Model/instance_best_model_loss.pt` | INSTANCE-trained checkpoint used in the original INSTANCE experiment |
+| `Model/stead_20260507_best_model_loss.pt` | Checkpoint from a separate STEAD training run |
+
+The correspondence between the STEAD checkpoint and the final manuscript results has not been established. Use the checkpoint trained for the dataset being evaluated. These files contain serialized PyTorch model objects; only load checkpoints from trusted sources.
 
 ## Training
 
-Example training command:
+Run training from the repository root. For STEAD:
 
 ```bash
-python train.py \
-  --train_csv datasets/train.csv \
-  --val_csv datasets/val.csv \
-  --hdf5 datasets/merge.h5 \
-  --dataset_format stead \
-  --batch_size 450 \
-  --epochs 60 \
-  --wandb_mode disabled
+WANDB_MODE=offline python train.py \
+  --dataset stead \
+  --train_csv /path/to/stead/train.csv \
+  --val_csv /path/to/stead/val.csv \
+  --hdf5 /path/to/stead/merge.h5 \
+  --batch_size 64 --num_workers 2 --epochs 60 --fp32
 ```
 
-Training outputs are saved to `runs/<timestamp>_CDSM-Net/`, including:
+For INSTANCE:
 
-- `config.json`: command-line configuration
-- `model_arch.txt`: model architecture
-- `last.pt`: latest training checkpoint
-- `best_model.pt`: best model by average P/S F1-score
-- `best_model_loss.pt`: best model by validation loss
+```bash
+WANDB_MODE=offline python train.py \
+  --dataset instance \
+  --train_csv /path/to/instance/train.csv \
+  --val_csv /path/to/instance/val.csv \
+  --hdf5 /path/to/instance/processed_instance.h5 \
+  --batch_size 160 --num_workers 8 --epochs 60 --fp32
+```
+
+Adjust the batch size and number of workers for the available hardware. The learning rate scales with batch size. Training outputs are saved under `runs/` by default, including `last.pt`, `best_model.pt` selected by validation F1, and `best_model_loss.pt` selected by validation loss. Set `WANDB_MODE=disabled` to disable W&B logging. `configs/instance_training.json` records experiment settings; it is not automatically loaded by the training script. Use `python train.py --help` for all options.
 
 ## Evaluation
 
-Evaluate a trained or pretrained model:
+For STEAD:
 
 ```bash
 python val.py \
-  --checkpoint Model/best_model_loss.pt \
-  --val_csv datasets/test.csv \
-  --hdf5 datasets/merge.h5 \
   --dataset stead \
-  --batch_size 2048
+  --checkpoint Model/stead_20260507_best_model_loss.pt \
+  --val_csv /path/to/stead/test.csv \
+  --hdf5 /path/to/stead/merge.h5 \
+  --det_thresh 0.5 --p_thresh 0.4 --s_thresh 0.35 \
+  --time_tol 0.5 --fp32
 ```
 
-Evaluation outputs are written to `eval_results/` and include a metrics report,
-an error-distribution figure, and a detection confusion matrix.
+For INSTANCE:
 
-The main reported metrics are:
+```bash
+python val.py \
+  --dataset instance \
+  --checkpoint Model/instance_best_model_loss.pt \
+  --val_csv /path/to/instance/test.csv \
+  --hdf5 /path/to/instance/processed_instance.h5 \
+  --det_thresh 0.5 --p_thresh 0.4 --s_thresh 0.35 \
+  --time_tol 0.5 --fp32
+```
 
-- Detection accuracy, precision, recall, and F1-score
-- P-wave precision, recall, F1-score, and MAE
-- S-wave precision, recall, F1-score, and MAE
+The script saves a metric report and figures under `eval_results/` by default. It selects the highest-probability sample independently for each phase when the corresponding threshold is met. A pick is correct when its absolute error is strictly less than the tolerance; an out-of-tolerance prediction counts as both a false positive and a false negative. `MAE all` includes reference arrivals with predictions even when the error exceeds the tolerance, and excludes missing predictions. `MAE TP` uses matched picks only.
 
-A phase pick is counted as correct when the predicted arrival is within 0.5 s
-of the manual arrival.
+The unified evaluator derives reference picks from generated label maxima, whereas the original INSTANCE evaluation used CSV arrival times directly. Full-test equivalence, including the effect of fractional-sample labels, has not yet been verified.
 
-## Single-Trace Inference
+## Single-waveform visualization
 
-Generate a local visualization for one waveform trace:
+Provide a trace name present in the CSV file:
 
 ```bash
 python test.py \
-  --trace_name "YOUR_TRACE_NAME" \
-  --model_path Model/best_model_loss.pt \
-  --csv_path datasets/test.csv \
-  --hdf5_path datasets/merge.h5 \
   --dataset_format stead \
+  --trace_name YOUR_TRACE_NAME \
+  --model_path Model/stead_20260507_best_model_loss.pt \
+  --csv_path /path/to/stead/test.csv \
+  --hdf5_path /path/to/stead/merge.h5 \
   --save_dir inference_results
 ```
 
-The output image shows three-component waveforms, manual P/S arrivals, and the
-predicted detection, P, and S probability curves.
+For INSTANCE, set `--dataset_format instance` and use the INSTANCE checkpoint, CSV, and HDF5 paths. The generated figure contains the waveform, reference arrivals, and predicted probability curves.
 
-## Reproducing the Main Results
+## Optional Triton acceleration
 
-1. Install the environment described above.
-2. Download the processed STEAD and INSTANCE files from the data repository.
-3. Place or link the processed STEAD files to `datasets/`.
-4. Train with `train.py`, or evaluate the provided pretrained checkpoint with
-   `val.py`.
-5. Compare the generated metrics with the evaluation summary provided in the
-   data repository.
+For compatible CUDA and Triton installations, pass `--cfc_backend triton_seq --fp32` to `train.py` or `val.py`. The `--fast_kernels` option also enables optimized depthwise and loss implementations. The native backend is the default. Check numerical results and performance on the target hardware.
 
-For cross-domain INSTANCE evaluation, use the INSTANCE processed HDF5 and test
-CSV files and set `--dataset instance`.
+## Citation and license
 
-## Input and Output Summary
-
-Inputs:
-
-- HDF5 file with a `waveforms` dataset of shape `[N, 3, 6000]`.
-- CSV metadata with at least `h5_index`, `p_arrival_sample`,
-  `s_arrival_sample`, and `coda_end_sample`.
-
-Outputs:
-
-- Trained checkpoints in PyTorch format.
-- Text metrics reports.
-- Diagnostic PNG figures.
-- Optional WandB logs when `--wandb_mode online` or `offline` is used.
-
-## Citation
-
-If you use this code, please cite the CDSM-Net manuscript and the processed data
-repository. Please also cite the original STEAD and INSTANCE data sources when
-their data are used.
-
+When using this project, please cite the CDSM-Net manuscript and the original datasets used in your work. The code is distributed under the [GPL-3.0 license](LICENSE). Datasets and third-party packages have their own licenses and citation requirements.
 
