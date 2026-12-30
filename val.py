@@ -34,7 +34,7 @@ def resolve_time_tol(checkpoint_path, override=None):
 
 def main():
     parser = argparse.ArgumentParser(description='STEAD Evaluation & Plotting Script')
-    parser.add_argument('--checkpoint', type=str, required=False, default='Model/best_model_loss.pt')
+    parser.add_argument('--checkpoint', help='Override the bundled checkpoint for the selected dataset')
     parser.add_argument('--val_csv', type=str, default='datasets/test.csv')
     parser.add_argument('--hdf5', type=str, default='datasets/merge.h5')
     parser.add_argument('--dataset', type=str, default='stead', choices=['stead', 'instance'], help='Processed dataset format')
@@ -58,6 +58,8 @@ def main():
     parser.add_argument('--fast_kernels', action='store_true', help='Use verified FP32 CfC sequence, long depthwise and compiled loss kernels')
     parser.add_argument('--checkpoint_decoders', action='store_true', help='Recompute decoder activations during backward to reduce GPU memory')
     args = parser.parse_args()
+    if args.checkpoint is None:
+        args.checkpoint = f'Model/{args.dataset}_best_model_loss.pt'
     if args.fast_kernels:
         if args.cfc_backend not in ('native', 'triton_seq'):
             parser.error('--fast_kernels selects triton_seq; omit the conflicting --cfc_backend')

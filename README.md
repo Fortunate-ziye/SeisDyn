@@ -10,8 +10,8 @@ This repository provides a common interface for training, evaluation, and single
 CDSM-Net/
 ├── Model/
 │   ├── model.py                       # Model architecture
-│   ├── stead_20260507_best_model_loss.pt  # STEAD checkpoint
-│   └── instance_best_model_loss.pt        # INSTANCE checkpoint
+│   ├── stead_best_model_loss.pt       # STEAD checkpoint
+│   └── instance_best_model_loss.pt    # INSTANCE checkpoint
 ├── configs/
 │   └── instance_training.json         # INSTANCE experiment settings
 ├── datasets/
@@ -78,9 +78,9 @@ The INSTANCE script selects 12,000-sample, 100 Hz records and splits them by sou
 | Path | Description |
 | --- | --- |
 | `Model/instance_best_model_loss.pt` | INSTANCE-trained checkpoint used in the original INSTANCE experiment |
-| `Model/stead_20260507_best_model_loss.pt` | Checkpoint from a separate STEAD training run |
+| [`Model/stead_best_model_loss.pt`](Model/stead_best_model_loss.pt) | STEAD checkpoint used for FP32 evaluation |
 
-The correspondence between the STEAD checkpoint and the final manuscript results has not been established. Use the checkpoint trained for the dataset being evaluated. These files contain serialized PyTorch model objects; only load checkpoints from trusted sources.
+By default, `val.py` and `test.py` select the checkpoint for the specified dataset. These files contain serialized PyTorch model objects; only load checkpoints from trusted sources.
 
 ## Training
 
@@ -110,12 +110,12 @@ Adjust the batch size and number of workers for the available hardware. The lear
 
 ## Evaluation
 
-For STEAD:
+For STEAD with the default evaluation thresholds:
 
 ```bash
 python val.py \
   --dataset stead \
-  --checkpoint Model/stead_20260507_best_model_loss.pt \
+  --checkpoint Model/stead_best_model_loss.pt \
   --val_csv /path/to/stead/test.csv \
   --hdf5 /path/to/stead/merge.h5 \
   --det_thresh 0.5 --p_thresh 0.4 --s_thresh 0.35 \
@@ -146,7 +146,7 @@ Provide a trace name present in the CSV file:
 python test.py \
   --dataset_format stead \
   --trace_name YOUR_TRACE_NAME \
-  --model_path Model/stead_20260507_best_model_loss.pt \
+  --model_path Model/stead_best_model_loss.pt \
   --csv_path /path/to/stead/test.csv \
   --hdf5_path /path/to/stead/merge.h5 \
   --save_dir inference_results

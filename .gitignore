@@ -33,5 +33,5 @@ backups/
 
 !Model/best_model_loss.pt
 !Model/instance_best_model_loss.pt
-!Model/stead_20260507_best_model_loss.pt
+!Model/stead_best_model_loss.pt
 !weights/*.pt

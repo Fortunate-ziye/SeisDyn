@@ -70,7 +70,7 @@ def plot_trace_local(trace_name, model_path, csv_path, hdf5_path, save_dir='./ou
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Run CDSM-Net inference for one waveform trace.')
     parser.add_argument('--trace_name', default='20050502T184221.IV.MNS..EH')
-    parser.add_argument('--model_path', default='runs/2026-05-07_09-46-58_STEAD-CfC-Picking-4090结果不错/best_model_loss.pt')
+    parser.add_argument('--model_path', help='Override the bundled checkpoint for the selected dataset')
     parser.add_argument('--csv_path', default='datasets/test.csv')
     parser.add_argument('--hdf5_path', default='datasets/processed_merge.h5')
     parser.add_argument('--save_dir', default='./inference_results')
@@ -80,4 +80,6 @@ if __name__ == '__main__':
     precision_group.add_argument('--precision', choices=['bf16', 'fp32'], default='fp32', help='推理精度')
     precision_group.add_argument('--fp32', dest='precision', action='store_const', const='fp32', help='使用 FP32 推理')
     args = parser.parse_args()
+    if args.model_path is None:
+        args.model_path = f'Model/{args.dataset_format}_best_model_loss.pt'
     plot_trace_local(**vars(args))
