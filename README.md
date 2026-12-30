@@ -35,7 +35,7 @@ CDSM-Net/
 
 ## Installation
 
-The reference environment uses Linux, Python 3.10, PyTorch 2.7.0, and CUDA 12.8. Training requires a compatible NVIDIA GPU. The `mamba-ssm` and `causal-conv1d` packages require compatible prebuilt wheels or a suitable CUDA toolkit and compiler.
+The reference environment uses Linux, Python 3.10, PyTorch 2.7.0, and CUDA 12.8. Training requires a compatible NVIDIA GPU. 
 
 ```bash
 conda create -n cdsm python=3.10 -y
@@ -71,7 +71,7 @@ python processing_data/processing_data_instance.py \
   --output-dir /path/to/processed_instance
 ```
 
-The INSTANCE script selects 12,000-sample, 100 Hz records and splits them by source ID. It refuses to overwrite existing output files and requires substantial disk space.
+The INSTANCE script selects 12,000-sample, 100 Hz records and splits them by source ID.
 
 ## Model checkpoints
 
@@ -80,7 +80,7 @@ The INSTANCE script selects 12,000-sample, 100 Hz records and splits them by sou
 | `Model/instance_best_model_loss.pt` | INSTANCE-trained checkpoint used in the original INSTANCE experiment |
 | [`Model/stead_best_model_loss.pt`](Model/stead_best_model_loss.pt) | STEAD checkpoint used for FP32 evaluation |
 
-By default, `val.py` and `test.py` select the checkpoint for the specified dataset. These files contain serialized PyTorch model objects; only load checkpoints from trusted sources.
+By default, `val.py` and `test.py` select the checkpoint for the specified dataset.
 
 ## Training
 
@@ -134,9 +134,7 @@ python val.py \
   --time_tol 0.5 --fp32
 ```
 
-The script saves a metric report and figures under `eval_results/` by default. It selects the highest-probability sample independently for each phase when the corresponding threshold is met. A pick is correct when its absolute error is strictly less than the tolerance; an out-of-tolerance prediction counts as both a false positive and a false negative. `MAE all` includes reference arrivals with predictions even when the error exceeds the tolerance, and excludes missing predictions. `MAE TP` uses matched picks only.
-
-The unified evaluator derives reference picks from generated label maxima, whereas the original INSTANCE evaluation used CSV arrival times directly. Full-test equivalence, including the effect of fractional-sample labels, has not yet been verified.
+The script saves a metric report and figures under `eval_results/` by default. 
 
 ## Single-waveform visualization
 
