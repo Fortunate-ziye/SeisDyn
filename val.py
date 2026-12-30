@@ -5,7 +5,7 @@ import os
 from torch.utils.data import DataLoader
 from datetime import datetime
 from dataset import STEADDataset
-from Model.model import SeismicUnetMamba
+from Model.model import SeisDyn
 import sys
 import Model as _legacy_model_package
 import Model.model as _legacy_model_module
@@ -88,7 +88,7 @@ def main():
             model = loaded_obj
             print('✅ Detected Full Model Object. Loaded successfully.')
         elif isinstance(loaded_obj, dict):
-            model = SeismicUnetMamba()
+            model = SeisDyn()
             state_dict = loaded_obj.get('model_state_dict', loaded_obj)
             model.load_state_dict(state_dict)
             print('✅ Detected State Dict/Checkpoint. Loaded successfully.')

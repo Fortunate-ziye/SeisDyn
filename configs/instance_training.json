@@ -3,7 +3,7 @@
     "val_csv": "datasets/instance/val.csv",
     "hdf5": "datasets/instance/processed_instance.h5",
     "save_path": "runs",
-    "project_name": "INSTANCE-CDSM-FP32",
+    "project_name": "INSTANCE-SeisDyn-FP32",
     "batch_size": 160,
     "base_lr": 0.0015,
     "weight_decay": 5e-06,

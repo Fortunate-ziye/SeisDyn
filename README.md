@@ -1,13 +1,13 @@
-# CDSM-Net
+# SeisDyn
 
-CDSM-Net is a deep learning model for joint earthquake detection and P- and S-wave phase picking. It combines a bidirectional continuous dynamic modeling module with a bidirectional state-space module to represent local waveform variations and long-range temporal dependencies. Separate decoder branches produce detection, P-wave, and S-wave outputs.
+SeisDyn is a deep learning model for joint earthquake detection and P- and S-wave phase picking. It combines a bidirectional continuous dynamic modeling module with a bidirectional state-space module to represent local waveform variations and long-range temporal dependencies. Separate decoder branches produce detection, P-wave, and S-wave outputs.
 
 This repository provides a common interface for training, evaluation, and single-waveform visualization on the Stanford Earthquake Dataset (STEAD) and the Italian Seismic Dataset for Machine Learning (INSTANCE).
 
 ## Repository structure
 
 ```text
-CDSM-Net/
+SeisDyn/
 ├── Model/
 │   ├── model.py                       # Model architecture
 │   ├── stead_best_model_loss.pt       # STEAD checkpoint
@@ -38,8 +38,8 @@ CDSM-Net/
 The reference environment uses Linux, Python 3.10, PyTorch 2.7.0, and CUDA 12.8. Training requires a compatible NVIDIA GPU. 
 
 ```bash
-conda create -n cdsm python=3.10 -y
-conda activate cdsm
+conda create -n seisdyn python=3.10 -y
+conda activate seisdyn
 pip install torch==2.7.0+cu128 --index-url https://download.pytorch.org/whl/cu128
 pip install --no-build-isolation -r requirements.txt
 ```
@@ -53,7 +53,7 @@ Both datasets use three-component waveforms sampled at 100 Hz.
 | STEAD | 6,000 | `--dataset stead` |
 | INSTANCE | 12,000 | `--dataset instance` |
 
-Processed data are available separately at [Hugging Face](https://huggingface.co/datasets/ziye0013/CDSM). Check the repository and the original datasets for applicable access and use terms. Waveform data are not included in this Git repository.
+Processed data are available separately at [Hugging Face](https://huggingface.co/datasets/ziye0013/SeisDyn). Check the repository and the original datasets for applicable access and use terms. Waveform data are not included in this Git repository.
 
 The HDF5 file should contain a `waveforms` array with shape `[N, 3, 6000]` for STEAD or `[N, 3, 12000]` for INSTANCE. The split CSV files require the columns `h5_index`, `p_arrival_sample`, and `s_arrival_sample`; `coda_end_sample` is optional. Missing phase arrivals may be empty or NaN. Single-waveform visualization also requires `trace_name`.
 
@@ -158,5 +158,5 @@ For compatible CUDA and Triton installations, pass `--cfc_backend triton_seq --f
 
 ## Citation and license
 
-When using this project, please cite the CDSM-Net manuscript and the original datasets used in your work. The code is distributed under the [GPL-3.0 license](LICENSE). Datasets and third-party packages have their own licenses and citation requirements.
+When using this project, please cite the SeisDyn manuscript and the original datasets used in your work. The code is distributed under the [GPL-3.0 license](LICENSE). Datasets and third-party packages have their own licenses and citation requirements.
 

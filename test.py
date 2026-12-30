@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from dataset import STEADDataset
-from Model.model import SeismicUnetMamba
+from Model.model import SeisDyn
 import sys
 import Model as _legacy_model_package
 import Model.model as _legacy_model_module
@@ -41,7 +41,7 @@ def plot_trace_local(trace_name, model_path, csv_path, hdf5_path, save_dir='./ou
     if isinstance(obj, torch.nn.Module):
         model = obj
     elif isinstance(obj, dict):
-        model = SeismicUnetMamba()
+        model = SeisDyn()
         model.load_state_dict(obj.get('model_state_dict', obj))
     else:
         raise TypeError('Unsupported checkpoint format')
@@ -68,7 +68,7 @@ def plot_trace_local(trace_name, model_path, csv_path, hdf5_path, save_dir='./ou
     image_obj.save(save_path)
     print(f'✅ 绘图完成！已保存至: {save_path}')
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Run CDSM-Net inference for one waveform trace.')
+    parser = argparse.ArgumentParser(description='Run SeisDyn inference for one waveform trace.')
     parser.add_argument('--trace_name', default='20050502T184221.IV.MNS..EH')
     parser.add_argument('--model_path', help='Override the bundled checkpoint for the selected dataset')
     parser.add_argument('--csv_path', default='datasets/test.csv')

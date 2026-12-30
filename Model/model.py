@@ -166,7 +166,7 @@ class DecoderBranchDeepSupOptimized(nn.Module):
         aux_out = F.interpolate(aux_out, size=final_out.shape[2], mode='linear', align_corners=False)
         return (final_out, aux_out)
 
-class SeismicUnetMamba(nn.Module):
+class SeisDyn(nn.Module):
 
     def __init__(self, in_channels=3, unet_base_filters=32, cfc_hidden=48, mamba_dim=96, mamba_d_state=16, mamba_d_conv=4, mamba_expand=2, dropout=0, first_kernel_size=11):
         super().__init__()
@@ -235,3 +235,7 @@ class SeismicUnetMamba(nn.Module):
             return {'det': det_final, 'det_aux': det_aux, 'p': p_final, 'p_aux': p_aux, 's': s_final, 's_aux': s_aux}
         else:
             return torch.cat([det_final, p_final, s_final], dim=1)
+
+
+# Preserve imports and full-model checkpoints saved under the original class name.
+SeismicUnetMamba = SeisDyn

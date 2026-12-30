@@ -109,6 +109,6 @@ def set_cfc_backend (model ,backend ='native'):
     if backend =='triton':
         for name in ('cfc_fwd','cfc_bwd'):
             if not hasattr (model ,name )or not supported (getattr (model ,name )):
-                raise ValueError ('Triton backend supports default CDSM-Net CfC cells only')
+                raise ValueError ('Triton backend supports default SeisDyn CfC cells only')
     model ._cfc_backend =backend 
     return model 

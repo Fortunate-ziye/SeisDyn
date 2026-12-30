@@ -20,7 +20,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 from loss import Loss
 from utils import setup_seed, configure_precision
 from dataset import STEADDataset
-from Model.model import SeismicUnetMamba
+from Model.model import SeisDyn
 from augmentation import SeismicAugmentor
 from engine import train_epoch, validate
 import numpy as np
@@ -165,7 +165,7 @@ def main():
     val_ds = STEADDataset(args.val_csv, args.hdf5, label_type=args.label_type, transform=None, Plabel_width=args.Plabel_width, Slabel_width=args.Slabel_width, dataset_format=args.dataset)
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=True, persistent_workers=True, prefetch_factor=3)
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=True, persistent_workers=True, prefetch_factor=2)
-    model = SeismicUnetMamba(dropout=args.dropout).to(device)
+    model = SeisDyn(dropout=args.dropout).to(device)
     model = model.to(memory_format=torch.channels_last)
     from src.cfc_backend import configure_cfc_backend
     configure_cfc_backend(model, args.cfc_backend, args.precision)
